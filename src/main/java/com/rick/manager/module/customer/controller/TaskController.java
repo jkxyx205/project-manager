@@ -13,10 +13,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.Duration;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -52,8 +49,7 @@ public class TaskController {
             "FROM t_customer c " +
             "LEFT JOIN t_country co ON co.id = c.national_code " +
             "WHERE c.is_deleted = 0 " +
-            "AND EXISTS (SELECT 1 FROM t_customer_task t WHERE t.instance_id = c.id AND t.is_deleted = 0) " +
-            "ORDER BY c.code";
+            "AND EXISTS (SELECT 1 FROM t_customer_task t WHERE t.instance_id = c.id AND type = 'PLAN' AND t.is_deleted = 0)";
 
     /** 全部跟进详情（未删） */
     private static final String SQL_TASKS =
@@ -72,6 +68,11 @@ public class TaskController {
 
         Map<Long, List<TaskRaw>> tasksByCustomer = tasks.stream()
                 .collect(Collectors.groupingBy(TaskRaw::getInstanceId, LinkedHashMap::new, Collectors.toList()));
+
+        // 标色边界（北京时间）：下一次跟进时间 ≤ 今天 23:59:59 标红，≤ 明天 23:59:59 标橙
+        LocalDate today = LocalDate.now(BEIJING_ZONE);
+        LocalDateTime endOfToday = today.atTime(23, 59, 59);
+        LocalDateTime endOfTomorrow = today.plusDays(1).atTime(23, 59, 59);
 
         List<FollowupPanelRow> rows = new ArrayList<>();
         for (CustomerWithCountry c : customers) {
@@ -121,14 +122,24 @@ public class TaskController {
             if (nextPlan != null) {
                 String desc = nextPlan.description == null || nextPlan.description.trim().isEmpty() ? "无" : nextPlan.description.trim();
                 row.nextPlanDescription = desc;
+                row.nextTime = nextPlan.beijingTime;
                 row.nextTimeChinaStr = nextPlan.beijingTime.format(FMT);
                 row.nextTimeCountryStr = formatCountryTime(nextPlan.beijingTime, c.countryTimezone);
+                if (!row.nextTime.isAfter(endOfToday)) {
+                    row.urgencyClass = "row-overdue";
+                } else if (!row.nextTime.isAfter(endOfTomorrow)) {
+                    row.urgencyClass = "row-due-soon";
+                }
             } else {
                 row.nextPlanDescription = "无";
             }
 
             rows.add(row);
         }
+
+        // 按「下一次跟进时间」倒序，无计划的排最后
+        rows.sort(Comparator.comparing((FollowupPanelRow r) -> r.nextTime,
+                Comparator.nullsLast(Comparator.reverseOrder())));
 
         Long customerFormId = sharpService.queryForObject(
                 "select id from sys_form where code = :code",
@@ -148,7 +159,8 @@ public class TaskController {
             return Collections.singletonMap("success", false);
         }
         CustomerTask task = opt.get();
-        task.setCompleted(true);
+        task.setType("RECORD");
+//        task.setCompleted(true);
         taskDAO.update(task);
         return Collections.singletonMap("success", true);
     }
@@ -230,5 +242,9 @@ public class TaskController {
         String nextPlanDescription = "无";
         String nextTimeChinaStr = "—";
         String nextTimeCountryStr = "—";
+        /** 下一次跟进时间（北京），用于排序与标色 */
+        LocalDateTime nextTime;
+        /** 行标色 class：row-overdue=红（≤今天）/ row-due-soon=橙（≤明天）/ 空=正常 */
+        String urgencyClass = "";
     }
 }

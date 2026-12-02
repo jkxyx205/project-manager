@@ -68,8 +68,8 @@ public class CustomerTask extends BaseEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
-    /**
-     * 完成与否（仅对计划有意义）
-     */
-    Boolean completed;
+//    /**
+//     * 完成与否（仅对计划有意义）
+//     */
+//    Boolean completed;
 }

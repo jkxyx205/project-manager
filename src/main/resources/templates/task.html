@@ -14,6 +14,7 @@
         #followup-table td {
             vertical-align: middle;
         }
+        .col-index { width: 40px; text-align: center; color: #8a94a6; }
         .col-code { width: 90px; }
         .col-company { min-width: 120px; }
         .col-company a { font-weight: 600; color: #2f353a; }
@@ -36,6 +37,9 @@
             text-align: center;
             color: #999;
         }
+        /* 下一次跟进时间 ≤今天标红、≤明天标橙（后端判定，输出到 tr 的 class） */
+        #followup-table tbody tr.row-overdue td { background-color: #fff1f0; }
+        #followup-table tbody tr.row-due-soon td { background-color: #fff7e6; }
     </style>
 </head>
 <body class="app">
@@ -46,6 +50,7 @@
                 <table class="table table-hover table-bordered mb-0" id="followup-table">
                     <thead>
                     <tr>
+                        <th class="col-index">序号</th>
                         <th class="col-code">客户编号</th>
                         <th class="col-company">客户</th>
                         <th class="col-country">国家</th>
@@ -60,9 +65,11 @@
                     </thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(rows)}">
-                        <td colspan="10" class="table-empty">暂无跟进数据</td>
+                        <td colspan="11" class="table-empty">暂无跟进数据</td>
                     </tr>
-                    <tr th:each="row : ${rows}" th:data-customer="${row.customerId}">
+                    <tr th:each="row, rowStat : ${rows}" th:data-customer="${row.customerId}"
+                        th:classappend="${row.urgencyClass}">
+                        <td class="col-index" th:text="${rowStat.count}">1</td>
                         <td class="col-code" th:text="${row.code}">C001</td>
                         <td class="col-company">
                             <a href="javascript:void(0)" th:text="${row.name}">公司</a>
