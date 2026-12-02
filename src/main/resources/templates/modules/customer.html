@@ -118,6 +118,19 @@
             width: auto;
         }
 
+        /* ===== 联系人列表（可编辑表格） ===== */
+        #contacts-table { margin-bottom: 8px; }
+        #contacts-table th {
+            background-color: #f0f3f8;
+            white-space: nowrap;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+        #contacts-table td { vertical-align: middle; }
+        #contacts-table .ct-col-op { width: 50px; text-align: center; }
+        /* 只读模式：隐藏操作列（「添加联系人」按钮由 setEditMode 切换） */
+        #t_customer.view-mode .ct-col-op { display: none; }
+
         /* ===== 客户标签自定义选择器 ===== */
         .tag-picker { width: 100%; }
         .tag-row {
@@ -326,6 +339,38 @@
                                 <sp:select class="form-control" id="status" name="status" key="STATUS" th:value="${formBO.data.status ne null ? formBO.data.status : ''}"/>
                             </div>
 
+                            <div class="form-group col-12">
+                                <label class="col-form-label" for="contacts-table">联系人列表</label>
+                                <div>
+                                    <table class="table table-bordered table-sm" id="contacts-table">
+                                        <thead>
+                                        <tr>
+                                            <th>联系人</th>
+                                            <th>电话/WhatsApp</th>
+                                            <th>邮箱</th>
+                                            <th>职位</th>
+                                            <th class="ct-col-op">操作</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody id="contacts-tbody">
+                                        <tr th:each="ct : ${formBO.data.contacts}">
+                                            <td>
+                                                <input type="hidden" class="ct-id" th:value="${ct.id}">
+                                                <input type="text" class="form-control ct-name" th:value="${ct.name}">
+                                            </td>
+                                            <td><input type="text" class="form-control ct-phone" th:value="${ct.phone}"></td>
+                                            <td><input type="email" class="form-control ct-mail" th:value="${ct.mail}"></td>
+                                            <td><input type="text" class="form-control ct-title" th:value="${ct.title}"></td>
+                                            <td class="ct-col-op">
+                                                <button type="button" class="btn btn-danger btn-sm btn-del-contact"><i class="fa fa-trash"></i></button>
+                                            </td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                    <button type="button" class="btn btn-success btn-sm" id="btn-add-contact"><i class="fa fa-plus"></i> 添加联系人</button>
+                                </div>
+                            </div>
+
                             <div class="form-group col-12 col-sm-12">
                                 <label class="col-form-label" for="tags">客户标签</label>
                                 <sp:select class="form-control d-none" id="tags" name="tags" key="CUSTOMER_TAG" group multiple hideDummyItemText/>
@@ -487,6 +532,21 @@
     </div>
 </div>
 
+<!-- 客户端新增联系人行的模板：与 tpl-followup 同理置于 form 外，tr 需包在 table 中才不会被浏览器丢弃 -->
+<div id="tpl-contact" style="display:none">
+    <table>
+        <tbody>
+        <tr>
+            <td><input type="hidden" class="ct-id"><input type="text" class="form-control ct-name"></td>
+            <td><input type="text" class="form-control ct-phone"></td>
+            <td><input type="email" class="form-control ct-mail"></td>
+            <td><input type="text" class="form-control ct-title"></td>
+            <td class="ct-col-op"><button type="button" class="btn btn-danger btn-sm btn-del-contact"><i class="fa fa-trash"></i></button></td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
 <th:block th:replace="includes/base :: common_js(~{::script})">
     <script type="text/javascript" th:src="@{/plugins/jquery.form2json.js}"></script>
     <script type="text/javascript" th:src="@{/plugins/multiple-select/multiple-select.min.js}"></script>
@@ -562,6 +622,28 @@
             e.preventDefault()
             $(this).toggleClass('selected')
         })
+
+        // ===== 联系人列表（可编辑表格）=====
+        $('#btn-add-contact').on('click', function () {
+            $('#contacts-tbody').append($('#tpl-contact tbody tr').clone())
+        })
+        $('#contacts-tbody').on('click', '.btn-del-contact', function () {
+            $(this).closest('tr').remove()
+        })
+
+        // 收集联系人行 → formData.contacts（行内 input 无 name/id，form2json 不会序列化，需手动注入）
+        function buildContacts() {
+            return $('#contacts-tbody tr').map(function () {
+                const $tr = $(this)
+                return {
+                    id: $tr.find('.ct-id').val() || null,
+                    name: $tr.find('.ct-name').val() || null,
+                    phone: $tr.find('.ct-phone').val() || null,
+                    mail: $tr.find('.ct-mail').val() || null,
+                    title: $tr.find('.ct-title').val() || null
+                }
+            }).get()
+        }
 
         // ===== 跟进记录 =====
         // 选项数据：STATUS / COMMUNICATION 走 /dicts 接口；TAG 分组选项直接克隆基本信息 #tags 的 optgroup/option
@@ -765,6 +847,8 @@
             // 跟进记录区的操作按钮：仅编辑模式可见
             $('#btn-add-plan, #btn-add-record').toggle(edit)
             $('#followup-list .btn-del-followup').toggle(edit)
+            // 联系人列表：添加按钮仅编辑模式可见，删除列由 view-mode CSS 隐藏
+            $('#btn-add-contact').toggle(edit)
             autoSizeTextareas(!edit)
         }
 
@@ -789,6 +873,7 @@
                         // 客户标签以 CSV 提交
                         formData.tags = getPickerCsv($('#tags-picker'))
                         formData.tasks = buildFollowUps()
+                        formData.contacts = buildContacts()
                     })
                 } else {
                     toastr.error("请检查必填项（编号 / 客户 / 联系人）")

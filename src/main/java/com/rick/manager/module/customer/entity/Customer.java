@@ -150,4 +150,10 @@ public class Customer extends BaseCodeEntity<Long> {
      */
     @OneToMany(subTable = "t_customer_task", joinValue = "instance_id", cascadeInsertOrUpdate = false, cascadeQuery = false)
     List<CustomerTask> tasks;
+
+    /**
+     * 联系人列表
+     */
+    @OneToMany(subTable = "t_customer_contact", joinValue = "instance_id", cascadeInsertOrUpdate = false, cascadeQuery = false)
+    List<CustomerContact> contacts;
 }

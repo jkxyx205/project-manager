@@ -5,6 +5,7 @@ import com.rick.db.plugin.dao.core.EntityCodeDAOImpl;
 import com.rick.db.service.SharpService;
 import com.rick.db.service.support.Params;
 import com.rick.manager.module.customer.entity.Customer;
+import com.rick.manager.module.customer.entity.CustomerContact;
 import com.rick.manager.module.customer.entity.CustomerTask;
 import com.rick.manager.module.customer.entity.Record;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class CustomerDAO extends EntityCodeDAOImpl<Customer, Long> {
 
     final RecordDAO recordDAO;
     final CustomerTaskDAO taskDAO;
+    final CustomerContactDAO contactDAO;
     final SharpService sharpService;
 
     @Override
@@ -48,6 +50,7 @@ public class CustomerDAO extends EntityCodeDAOImpl<Customer, Long> {
         }
 
         saveTasks(customer.getId(), customer.getTasks());
+        saveContacts(customer.getId(), customer.getContacts());
 
         return rows;
     }
@@ -63,6 +66,7 @@ public class CustomerDAO extends EntityCodeDAOImpl<Customer, Long> {
             customer.setBackgroundInvestigation(backgroundInvestigation);
 
             customer.setTasks(loadTasks(id));
+            customer.setContacts(contactDAO.selectByInstanceId(id));
         }
         return optional;
     }
@@ -100,6 +104,36 @@ public class CustomerDAO extends EntityCodeDAOImpl<Customer, Long> {
                 taskDAO.insert(fu);
             } else {
                 taskDAO.update(fu);
+            }
+        }
+    }
+
+    /**
+     * diff 式保存联系人：新增 insert、既有 update、被移除的逻辑删除
+     */
+    private void saveContacts(Long customerId, List<CustomerContact> contacts) {
+        if (contacts == null) {
+            contacts = Collections.emptyList();
+        }
+
+        List<CustomerContact> existing = contactDAO.selectByInstanceId(customerId);
+        Set<Long> submittedIds = contacts.stream()
+                .map(CustomerContact::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        for (CustomerContact ct : existing) {
+            if (!submittedIds.contains(ct.getId())) {
+                contactDAO.deleteLogicallyById(ct.getId());
+            }
+        }
+
+        for (CustomerContact ct : contacts) {
+            ct.setInstanceId(customerId);
+            if (ct.getId() == null) {
+                contactDAO.insert(ct);
+            } else {
+                contactDAO.update(ct);
             }
         }
     }
