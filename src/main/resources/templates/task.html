@@ -32,6 +32,7 @@
         }
         .col-next-time { white-space: nowrap; width: 150px; }
         .col-next-time .country-time { color: #5c6c7c; font-size: 12px; }
+        .col-done { width: 70px; text-align: center; }
         .table-empty {
             padding: 40px;
             text-align: center;
@@ -61,11 +62,12 @@
                         <th class="col-interval">跟进间隔时间<br><small>（天）</small></th>
                         <th class="col-next-plan">下一次跟进计划</th>
                         <th class="col-next-time">下一次跟进时间<br><small>（中国时间 + 客户国家时间）</small></th>
+                        <th class="col-done">计划完成</th>
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:if="${#lists.isEmpty(rows)}">
-                        <td colspan="11" class="table-empty">暂无跟进数据</td>
+                    <tr id="empty-row" th:classappend="${#lists.isEmpty(rows)} ? '' : 'd-none'">
+                        <td colspan="12" class="table-empty">暂无跟进数据</td>
                     </tr>
                     <tr th:each="row, rowStat : ${rows}" th:data-customer="${row.customerId}"
                         th:classappend="${row.urgencyClass}">
@@ -87,6 +89,11 @@
                             <div class="country-time" th:if="${row.nextTimeCountryStr != '—'}"
                                  th:text="${row.countryName != null ? row.countryName + ' ' + row.nextTimeCountryStr : row.nextTimeCountryStr}">国家时间</div>
                         </td>
+                        <td class="col-done">
+                            <input type="checkbox" class="complete-check" th:if="${row.nextPlanTaskId != null}"
+                                   th:data-task="${row.nextPlanTaskId}" title="勾选后标记该计划完成，并从列表移除该行">
+                            <span th:if="${row.nextPlanTaskId == null}">—</span>
+                        </td>
                     </tr>
                     </tbody>
                 </table>
@@ -105,6 +112,36 @@
             const name = $(this).text()
             openOnNewTab('customer_' + id, '/forms/page/' + customerFormId + '/' + id, name)
         })
+
+        // 勾选「操作完成」：请求 tasks/{taskId}/complete，成功后从列表移除该行
+        $('#followup-table').on('change', '.complete-check', function () {
+            const $cb = $(this)
+            if (!$cb.prop('checked')) {
+                return
+            }
+            $cb.prop('disabled', true)
+            $.post('/tasks/' + $cb.data('task') + '/complete', function (res) {
+                if (res && res.success) {
+                    $cb.closest('tr').remove()
+                    refreshRowNumbers()
+                } else {
+                    toastr.error('处理失败，请刷新后重试')
+                    $cb.prop('checked', false).prop('disabled', false)
+                }
+            }).fail(function () {
+                // HTTP 错误由 base.html 的全局 ajaxSetup 弹 toastr，这里只还原勾选状态
+                $cb.prop('checked', false).prop('disabled', false)
+            })
+        })
+
+        // 移除行后重排序号，并在列表为空时显示空表提示
+        function refreshRowNumbers() {
+            const $rows = $('#followup-table tbody tr:not(#empty-row)')
+            $rows.each(function (i) {
+                $(this).find('.col-index').text(i + 1)
+            })
+            $('#empty-row').toggleClass('d-none', $rows.length > 0)
+        }
     </script>
 </th:block>
 </body>

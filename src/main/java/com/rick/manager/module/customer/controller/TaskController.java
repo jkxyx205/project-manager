@@ -53,7 +53,7 @@ public class TaskController {
 
     /** 全部跟进详情（未删） */
     private static final String SQL_TASKS =
-            "SELECT instance_id, type, beijing_time, communication, description, completed " +
+            "SELECT id, instance_id, type, beijing_time, communication, description, completed " +
             "FROM t_customer_task " +
             "WHERE is_deleted = 0 " +
             "ORDER BY instance_id, beijing_time";
@@ -122,6 +122,7 @@ public class TaskController {
             if (nextPlan != null) {
                 String desc = nextPlan.description == null || nextPlan.description.trim().isEmpty() ? "无" : nextPlan.description.trim();
                 row.nextPlanDescription = desc;
+                row.nextPlanTaskId = nextPlan.id;
                 row.nextTime = nextPlan.beijingTime;
                 row.nextTimeChinaStr = nextPlan.beijingTime.format(FMT);
                 row.nextTimeCountryStr = formatCountryTime(nextPlan.beijingTime, c.countryTimezone);
@@ -219,6 +220,7 @@ public class TaskController {
     @Getter
     @Setter
     public static class TaskRaw {
+        Long id;
         Long instanceId;
         String type;
         LocalDateTime beijingTime;
@@ -240,6 +242,8 @@ public class TaskController {
         String latestTimeStr = "—";
         String intervalDays = "—";
         String nextPlanDescription = "无";
+        /** 下一次跟进计划的 taskId，用于「操作完成」勾选 */
+        Long nextPlanTaskId;
         String nextTimeChinaStr = "—";
         String nextTimeCountryStr = "—";
         /** 下一次跟进时间（北京），用于排序与标色 */
