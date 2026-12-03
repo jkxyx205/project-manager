@@ -117,11 +117,8 @@ public class CustomerReportAdvice implements ReportAdvice {
                     .collect(Collectors.toList());
 
             TaskRaw latestRecord = null;
-            TaskRaw prevBeforeLatest = null;
-            for (int i = 0; i < withTimeAsc.size(); i++) {
-                TaskRaw t = withTimeAsc.get(i);
+            for (TaskRaw t : withTimeAsc) {
                 if ("RECORD".equals(t.getType())) {
-                    prevBeforeLatest = (i > 0) ? withTimeAsc.get(i - 1) : null;
                     latestRecord = t;
                 }
             }
@@ -137,10 +134,10 @@ public class CustomerReportAdvice implements ReportAdvice {
             row.put("latestFollowupRecord", latestRecord == null || latestRecord.getDescription() == null || latestRecord.getDescription().trim().isEmpty()
                     ? "—" : latestRecord.getDescription().trim());
 
-            // 跟进间隔时间 = 最近一次记录 − 其前一条跟进（天数，向上取整），与面板算法一致
+            // 跟进间隔时间 = 下一次跟进时间 − 最近一次跟进时间（天数，向上取整，可为负）；任一无值显示「—」，与面板算法一致
             String intervalDays = "—";
-            if (latestRecord != null && prevBeforeLatest != null) {
-                long ms = Duration.between(prevBeforeLatest.getBeijingTime(), latestRecord.getBeijingTime()).toMillis();
+            if (latestRecord != null && nextPlan != null) {
+                long ms = Duration.between(latestRecord.getBeijingTime(), nextPlan.getBeijingTime()).toMillis();
                 intervalDays = String.valueOf((long) Math.ceil(ms / 86400000.0));
             }
             row.put("intervalDays", intervalDays);

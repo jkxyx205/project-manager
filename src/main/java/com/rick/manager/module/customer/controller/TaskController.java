@@ -90,13 +90,10 @@ public class TaskController {
                     .sorted(Comparator.comparing(a -> a.beijingTime))
                     .collect(Collectors.toList());
 
-            // 最近一次记录 = 升序遍历中最后遇到的 RECORD；其前一条跟进（任意类型）用于算间隔
+            // 最近一次记录 = 升序遍历中最后遇到的 RECORD
             TaskRaw latestRecord = null;
-            TaskRaw prevBeforeLatest = null;
-            for (int i = 0; i < withTimeAsc.size(); i++) {
-                TaskRaw t = withTimeAsc.get(i);
+            for (TaskRaw t : withTimeAsc) {
                 if ("RECORD".equals(t.type)) {
-                    prevBeforeLatest = (i > 0) ? withTimeAsc.get(i - 1) : null;
                     latestRecord = t;
                 }
             }
@@ -120,9 +117,9 @@ public class TaskController {
                 row.latestTimeStr = latestRecord.beijingTime.format(FMT);
                 row.latestRecordDescription = latestRecord.description == null || latestRecord.description.trim().isEmpty() ? "—" : latestRecord.description.trim();
             }
-            // 跟进间隔时间 = 最近一次记录 − 其前一条跟进（天数，向上取整），与详情页算法一致
-            if (latestRecord != null && prevBeforeLatest != null) {
-                long ms = Duration.between(prevBeforeLatest.beijingTime, latestRecord.beijingTime).toMillis();
+            // 跟进间隔时间 = 下一次跟进时间 − 最近一次跟进时间（天数，向上取整，可为负）；任一无值显示「—」
+            if (latestRecord != null && nextPlan != null) {
+                long ms = Duration.between(latestRecord.beijingTime, nextPlan.beijingTime).toMillis();
                 row.intervalDays = String.valueOf((long) Math.ceil(ms / 86400000.0));
             }
 
