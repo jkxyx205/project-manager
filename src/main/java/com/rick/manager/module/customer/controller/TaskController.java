@@ -81,7 +81,7 @@ public class TaskController {
             // 全部跟进（含计划/记录）按北京时间升序，用于定位「最近一次记录」及其前一条
             List<TaskRaw> withTimeAsc = cTasks.stream()
                     .filter(t -> t.beijingTime != null)
-                    .sorted((a, b) -> a.beijingTime.compareTo(b.beijingTime))
+                    .sorted(Comparator.comparing(a -> a.beijingTime))
                     .collect(Collectors.toList());
 
             // 最近一次记录 = 升序遍历中最后遇到的 RECORD；其前一条跟进（任意类型）用于算间隔
@@ -140,7 +140,7 @@ public class TaskController {
 
         // 按「下一次跟进时间」倒序，无计划的排最后
         rows.sort(Comparator.comparing((FollowupPanelRow r) -> r.nextTime,
-                Comparator.nullsLast(Comparator.reverseOrder())));
+                Comparator.nullsLast(Comparator.naturalOrder())));
 
         Long customerFormId = sharpService.queryForObject(
                 "select id from sys_form where code = :code",
