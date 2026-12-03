@@ -115,6 +115,8 @@ public class CustomerReportAdvice implements ReportAdvice {
 
             row.put("latestCommunication", latestRecord == null ? "—" : csvToLabels(latestRecord.getCommunication(), commLabels));
             row.put("latestFollowupTime", latestRecord == null ? "—" : latestRecord.getBeijingTime().format(FMT));
+            row.put("latestFollowupRecord", latestRecord == null || latestRecord.getDescription() == null || latestRecord.getDescription().trim().isEmpty()
+                    ? "—" : latestRecord.getDescription().trim());
 
             // 跟进间隔时间 = 最近一次记录 − 其前一条跟进（天数，向上取整），与面板算法一致
             String intervalDays = "—";

@@ -112,6 +112,7 @@ public class TaskController {
             if (latestRecord != null) {
                 row.latestCommunication = csvToLabels(latestRecord.communication, commLabels);
                 row.latestTimeStr = latestRecord.beijingTime.format(FMT);
+                row.latestRecordDescription = latestRecord.description == null || latestRecord.description.trim().isEmpty() ? "—" : latestRecord.description.trim();
             }
             // 跟进间隔时间 = 最近一次记录 − 其前一条跟进（天数，向上取整），与详情页算法一致
             if (latestRecord != null && prevBeforeLatest != null) {
@@ -240,6 +241,7 @@ public class TaskController {
         String statusLabel;
         String latestCommunication = "—";
         String latestTimeStr = "—";
+        String latestRecordDescription = "—";
         String intervalDays = "—";
         String nextPlanDescription = "无";
         /** 下一次跟进计划的 taskId，用于「操作完成」勾选 */

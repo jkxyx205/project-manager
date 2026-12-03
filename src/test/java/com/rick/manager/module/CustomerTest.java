@@ -204,6 +204,7 @@ public class CustomerTest {
                         new ReportColumn("status", "所属阶段", false),
                         new ReportColumn("latestCommunication", "最近一次跟进沟通方式", false),
                         new ReportColumn("latestFollowupTime", "最近一次跟进时间（中国时间）", false).setColumnWidth(130).setAlign(AlignEnum.CENTER),
+                        new ReportColumn("latestFollowupRecord", "最近一次跟进记录", false).setTooltip(true),
                         new ReportColumn("intervalDays", "跟进间隔时间（天）", false).setColumnWidth(90).setAlign(AlignEnum.CENTER),
                         new ReportColumn("nextPlanDescription", "下一次跟进计划", false).setTooltip(true),
                         new ReportColumn("nextPlanTime", "下一次跟进时间（中国时间 + 客户国家时间）", false).setColumnWidth(240)
