@@ -79,11 +79,12 @@ public class CustomerDAO extends EntityCodeDAOImpl<Customer, Long> {
     }
 
     /**
-     * diff 式保存跟进详情：新增 insert、既有 update、被移除的逻辑删除
+     * diff 式保存跟进详情：新增 insert、既有 update、被移除的逻辑删除。
+     * tasks 为 null 表示本次提交不含跟进详情（如仅保存基本信息），不做任何变更。
      */
     private void saveTasks(Long customerId, List<CustomerTask> tasks) {
         if (tasks == null) {
-            tasks = Collections.emptyList();
+            return;
         }
 
         List<CustomerTask> existing = taskDAO.selectByInstanceId(customerId);
@@ -136,6 +137,25 @@ public class CustomerDAO extends EntityCodeDAOImpl<Customer, Long> {
                 contactDAO.update(ct);
             }
         }
+    }
+
+    /**
+     * 跟进详情单条独立保存/删除后：用 DB 中该客户全部跟进重新同步现阶段状态与客户标签，
+     * 返回同步后的客户（供接口回传前端回填基本信息）。
+     */
+    public Customer resyncFromTasks(Long customerId) {
+        Optional<Customer> optional = super.selectById(customerId);
+        if (!optional.isPresent()) {
+            return null;
+        }
+        Customer customer = optional.get();
+        customer.setTasks(taskDAO.selectByInstanceId(customerId));
+        syncFromTasks(customer);
+        // 置空交由 auto-fill 刷新 update_time/update_by
+        customer.setUpdateTime(null);
+        customer.setUpdateBy(null);
+        update(customer);
+        return customer;
     }
 
     /**

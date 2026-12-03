@@ -80,11 +80,34 @@
         .followup-item.is-record {
             border-left: 3px solid #63c2de;
         }
+        .followup-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
         .followup-title {
             font-weight: 600;
             color: #2f353a;
-            margin-bottom: 8px;
         }
+        .fu-ops { flex: 0 0 auto; white-space: nowrap; }
+        .fu-ops .btn + .btn { margin-left: 4px; }
+        /* 操作按钮显隐：只读项为「编辑/删除」，编辑项为「保存/取消」 */
+        .followup-item .fu-save,
+        .followup-item .fu-cancel { display: none; }
+        .followup-item.item-editing .fu-edit,
+        .followup-item.item-editing .fu-del { display: none; }
+        .followup-item.item-editing .fu-save,
+        .followup-item.item-editing .fu-cancel { display: inline-block; }
+        /* 新建客户（跟进随表单一起提交，无单条保存）：编辑态仅显示「删除」，只读态（保存后的短暂窗口）隐藏操作区 */
+        #followup-list:not(.standalone) .fu-save,
+        #followup-list:not(.standalone) .fu-cancel { display: none; }
+        #followup-list:not(.standalone) .fu-del { display: inline-block; }
+        #followup-list:not(.standalone) .followup-item:not(.item-editing) .fu-ops { display: none; }
+        /* 既有客户：只读项的「编辑/删除」hover 才显示 */
+        #followup-list.standalone .followup-item:not(.item-editing) .fu-ops { visibility: hidden; }
+        #followup-list.standalone .followup-item:not(.item-editing):hover .fu-ops { visibility: visible; }
         .followup-row {
             display: flex;
             flex-wrap: wrap;
@@ -167,19 +190,23 @@
             border-color: #4dbd74;
             color: #fff;
         }
-        /* 只读模式：仅显示已选项、隐藏空分类行、禁止交互 */
-        #t_customer.view-mode .tag-picker { pointer-events: none; }
-        #t_customer.view-mode .tag-chip:not(.selected) { display: none; }
-        #t_customer.view-mode .tag-row:not(:has(.tag-chip.selected)) { display: none; }
-        #t_customer.view-mode .tag-chip.selected {
+        /* 只读：仅显示已选项、隐藏空分类行、禁止交互（基本信息随表单模式，跟进条目随 .item-editing） */
+        #t_customer.view-mode #tab-basic .tag-picker,
+        .followup-item:not(.item-editing) .tag-picker { pointer-events: none; }
+        #t_customer.view-mode #tab-basic .tag-chip:not(.selected),
+        .followup-item:not(.item-editing) .tag-chip:not(.selected) { display: none; }
+        #t_customer.view-mode #tab-basic .tag-row:not(:has(.tag-chip.selected)),
+        .followup-item:not(.item-editing) .tag-row:not(:has(.tag-chip.selected)) { display: none; }
+        #t_customer.view-mode #tab-basic .tag-chip.selected,
+        .followup-item:not(.item-editing) .tag-chip.selected {
             background: #e6f4ea;
             border-color: #c3e6cb;
             color: #1e7e34;
         }
 
         /* ===== 只读 / 编辑模式切换 ===== */
-        /* 只读模式：去掉控件外观，呈纯文本，紧凑可读 */
-        #t_customer.view-mode .form-control {
+        /* 基本信息只读：去掉控件外观，呈纯文本，紧凑可读（跟进条目不随表单模式，见下方 .item-editing 规则） */
+        #t_customer.view-mode #tab-basic .form-control {
             border: 0 !important;
             background: transparent !important;
             padding: 0 2px !important;
@@ -191,40 +218,73 @@
             color: #2f353a;
             cursor: default;
         }
-        #t_customer.view-mode select.form-control {
+        #t_customer.view-mode #tab-basic select.form-control {
             -webkit-appearance: none;
             -moz-appearance: none;
             appearance: none;
         }
-        #t_customer.view-mode select.form-control::-ms-expand { display: none; }
-        #t_customer.view-mode textarea.form-control {
+        #t_customer.view-mode #tab-basic select.form-control::-ms-expand { display: none; }
+        #t_customer.view-mode #tab-basic textarea.form-control {
             white-space: pre-wrap;
             overflow: hidden;
             resize: none;
         }
-        #t_customer.view-mode .ms-parent { pointer-events: none; }
-        #t_customer.view-mode .ms-parent .ms-choice {
+        #t_customer.view-mode #tab-basic .ms-parent { pointer-events: none; }
+        #t_customer.view-mode #tab-basic .ms-parent .ms-choice {
             border: 0 !important;
             background: transparent !important;
             padding: 0;
         }
-        #t_customer.view-mode .ms-parent .ms-choice .arrow { display: none; }
-        #t_customer.view-mode .form-group { margin-bottom: 0.35rem; }
+        #t_customer.view-mode #tab-basic .ms-parent .ms-choice .arrow { display: none; }
+        #t_customer.view-mode #tab-basic .form-group { margin-bottom: 0.35rem; }
         /* 只读模式：label 去除上下 padding，与 value 顶对齐 */
-        #t_customer.view-mode label.col-form-label {
-            padding-top: 0;
-            padding-bottom: 0;
-        }
-        #t_customer.view-mode .followup-row .form-group label {
-            padding-top: 0;
-            padding-bottom: 0;
-        }
-        #t_customer.view-mode .followup-row .followup-derived {
+        #t_customer.view-mode #tab-basic label.col-form-label {
             padding-top: 0;
             padding-bottom: 0;
         }
         /* 只读模式隐藏必填星号 */
-        #t_customer.view-mode label.required:before { content: none !important; }
+        #t_customer.view-mode #tab-basic label.required:before { content: none !important; }
+
+        /* 跟进条目默认只读（与表单模式无关），加 .item-editing 后恢复可编辑 */
+        .followup-item:not(.item-editing) .form-control {
+            border: 0 !important;
+            background: transparent !important;
+            padding: 0 2px !important;
+            height: auto !important;
+            line-height: 1.5 !important;
+            min-height: 0 !important;
+            box-shadow: none !important;
+            pointer-events: none;
+            color: #2f353a;
+            cursor: default;
+        }
+        .followup-item:not(.item-editing) select.form-control {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+        .followup-item:not(.item-editing) select.form-control::-ms-expand { display: none; }
+        .followup-item:not(.item-editing) textarea.form-control {
+            white-space: pre-wrap;
+            overflow: hidden;
+            resize: none;
+        }
+        .followup-item:not(.item-editing) .ms-parent { pointer-events: none; }
+        .followup-item:not(.item-editing) .ms-parent .ms-choice {
+            border: 0 !important;
+            background: transparent !important;
+            padding: 0;
+        }
+        .followup-item:not(.item-editing) .ms-parent .ms-choice .arrow { display: none; }
+        .followup-item:not(.item-editing) .followup-row > .form-group { margin-bottom: 0.35rem; }
+        .followup-item:not(.item-editing) .followup-row .form-group label {
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+        .followup-item:not(.item-editing) .followup-derived {
+            padding-top: 0;
+            padding-bottom: 0;
+        }
     </style>
 </head>
 <body class="app">
@@ -419,7 +479,15 @@
                                 <th:block th:each="fu : ${formBO.data.tasks}">
                                     <div class="followup-item" th:classappend="${fu.type == 'PLAN' ? 'is-plan' : 'is-record'}">
                                         <input type="hidden" class="fu-id" th:value="${fu.id}">
-                                        <div class="followup-title"></div>
+                                        <div class="followup-head">
+                                            <div class="followup-title"></div>
+                                            <div class="fu-ops">
+                                                <button type="button" class="btn btn-warning btn-sm fu-edit"><i class="fa fa-edit"></i> 编辑</button>
+                                                <button type="button" class="btn btn-danger btn-sm fu-del"><i class="fa fa-trash"></i> 删除</button>
+                                                <button type="button" class="btn btn-primary btn-sm fu-save"><i class="fa fa-save"></i> 保存</button>
+                                                <button type="button" class="btn btn-secondary btn-sm fu-cancel">取消</button>
+                                            </div>
+                                        </div>
                                         <div class="followup-row">
                                             <div class="form-group">
                                                 <label>详情类型</label>
@@ -460,9 +528,6 @@
                                                 <label>描述</label>
                                                 <textarea class="form-control fu-desc" th:text="${fu.description}"></textarea>
                                             </div>
-                                            <div class="form-group">
-                                                <button type="button" class="btn btn-danger btn-sm btn-del-followup"><i class="fa fa-trash"></i> 删除</button>
-                                            </div>
                                         </div>
                                     </div>
                                 </th:block>
@@ -484,7 +549,15 @@
 <div id="tpl-followup" style="display:none">
     <div class="followup-item">
         <input type="hidden" class="fu-id">
-        <div class="followup-title"></div>
+        <div class="followup-head">
+            <div class="followup-title"></div>
+            <div class="fu-ops">
+                <button type="button" class="btn btn-warning btn-sm fu-edit"><i class="fa fa-edit"></i> 编辑</button>
+                <button type="button" class="btn btn-danger btn-sm fu-del"><i class="fa fa-trash"></i> 删除</button>
+                <button type="button" class="btn btn-primary btn-sm fu-save"><i class="fa fa-save"></i> 保存</button>
+                <button type="button" class="btn btn-secondary btn-sm fu-cancel">取消</button>
+            </div>
+        </div>
         <div class="followup-row">
             <div class="form-group">
                 <label>详情类型</label>
@@ -524,9 +597,6 @@
             <div class="form-group flex-grow-1">
                 <label>描述</label>
                 <textarea class="form-control fu-desc"></textarea>
-            </div>
-            <div class="form-group">
-                <button type="button" class="btn btn-danger btn-sm btn-del-followup"><i class="fa fa-trash"></i> 删除</button>
             </div>
         </div>
     </div>
@@ -646,6 +716,10 @@
         }
 
         // ===== 跟进记录 =====
+        // 既有客户：跟进逐条通过接口独立保存/删除；新建客户：跟进随底部「保存」一并提交
+        const STANDALONE = !!$('#id').val()
+        if (STANDALONE) $('#followup-list').addClass('standalone')
+
         // 选项数据：STATUS / COMMUNICATION 走 /dicts 接口；TAG 分组选项直接克隆基本信息 #tags 的 optgroup/option
         let STATUS_OPTIONS = []
         let COMMUNICATION_OPTIONS = []
@@ -687,6 +761,7 @@
             const $item = $($('#tpl-followup').html())
             $item.find('.fu-type').val(type)
             $item.addClass(type === 'PLAN' ? 'is-plan' : 'is-record')
+            $item.addClass('item-editing') // 新增条目直接进入编辑态
             $('#followup-list').prepend($item)
             initRowSelects($item, '', '', '')
             recomputeAll()
@@ -694,10 +769,130 @@
 
         $('#btn-add-plan').on('click', function () { addFollowUp('PLAN') })
         $('#btn-add-record').on('click', function () { addFollowUp('RECORD') })
-        $('#followup-list').on('click', '.btn-del-followup', function () {
-            $(this).closest('.followup-item').remove()
+
+        // ===== 跟进逐条编辑 =====
+        // 进入编辑态前快照当前值，「取消」时还原
+        function snapshotItem($item) {
+            return {
+                type: $item.find('.fu-type').val() || 'RECORD',
+                beijing: $item.find('.fu-beijing').val() || '',
+                status: $item.find('.fu-status').val() || '',
+                tags: getPickerCsv($item.find('.fu-tags-picker')),
+                communication: getMultiVal($item.find('.fu-communication')).join(','),
+                description: $item.find('.fu-desc').val() || ''
+            }
+        }
+
+        function restoreItem($item, s) {
+            if (!s) return
+            $item.find('.fu-type').val(s.type)
+            $item.removeClass('is-plan is-record').addClass(s.type === 'PLAN' ? 'is-plan' : 'is-record')
+            $item.find('.fu-beijing').val(s.beijing)
+            $item.find('.fu-status').val(s.status)
+            buildTagPicker($item.find('.fu-tags'), $item.find('.fu-tags-picker'), s.tags)
+            const commArr = s.communication ? s.communication.split(',') : []
+            const $comm = $item.find('.fu-communication')
+            try { $comm.multipleSelect('setSelects', commArr) } catch (e) { $comm.val(commArr) }
+            $item.find('.fu-desc').val(s.description)
+        }
+
+        function setItemEditing($item, editing) {
+            if (editing) $item.data('snapshot', snapshotItem($item))
+            $item.toggleClass('item-editing', editing)
+            autoSizeItemDesc($item)
+        }
+
+        // 只读 → 可编辑
+        $('#followup-list').on('click', '.fu-edit', function () {
+            setItemEditing($(this).closest('.followup-item'), true)
+        })
+
+        // 取消：未保存的新增项直接移除，已有条目还原为进入编辑态前的快照
+        $('#followup-list').on('click', '.fu-cancel', function () {
+            const $item = $(this).closest('.followup-item')
+            if (!$item.find('.fu-id').val()) {
+                $item.remove()
+            } else {
+                restoreItem($item, $item.data('snapshot'))
+                setItemEditing($item, false)
+            }
             recomputeAll()
         })
+
+        // 保存单条跟进：成功后切回只读；服务端会重新同步客户的现阶段状态/标签并随响应回传
+        $('#followup-list').on('click', '.fu-save', function () {
+            const $item = $(this).closest('.followup-item')
+            const task = buildItemTask($item)
+            if (!task.description || !task.description.trim()) {
+                toastr.error('请填写描述')
+                return
+            }
+            const $btn = $(this).prop('disabled', true)
+            $.ajax({
+                url: '/tasks/save',
+                type: 'POST',
+                data: JSON.stringify(task),
+                dataType: 'json',
+                contentType: 'application/json; charset=utf-8',
+                success: function (res) {
+                    $btn.prop('disabled', false)
+                    if (res && res.success) {
+                        toastr.success('保存成功')
+                        $item.find('.fu-id').val(res.id)
+                        setItemEditing($item, false)
+                        applyCustomerSync(res)
+                        recomputeAll()
+                    } else {
+                        toastr.error((res && res.message) || '保存失败')
+                    }
+                },
+                error: function (xhr) {
+                    $btn.prop('disabled', false)
+                    console.error('跟进保存失败', xhr)
+                    toastr.error('保存失败')
+                }
+            })
+        })
+
+        // 删除：未保存的条目直接移除，已保存的走接口逻辑删除
+        $('#followup-list').on('click', '.fu-del', function () {
+            const $item = $(this).closest('.followup-item')
+            const id = $item.find('.fu-id').val()
+            if (!id) {
+                $item.remove()
+                recomputeAll()
+                return
+            }
+            if (!window.confirm('确定删除该条跟进吗？')) return
+            $.post('/tasks/' + id + '/delete', function (res) {
+                if (res && res.success) {
+                    toastr.success('已删除')
+                    $item.remove()
+                    applyCustomerSync(res)
+                    recomputeAll()
+                } else {
+                    toastr.error((res && res.message) || '删除失败')
+                }
+            }).fail(function () {
+                toastr.error('删除失败')
+            })
+        })
+
+        // 跟进保存/删除后服务端重新同步了客户状态与标签，基本信息只读时回填，避免显示旧值
+        // （基本信息编辑中则不动，以用户正在编辑的值为准；标签服务端为单调合并，不会丢失）
+        function applyCustomerSync(res) {
+            if ($('#t_customer').hasClass('edit-mode')) return
+            if (res.status !== undefined) {
+                const $status = $('#status')
+                try { $status.multipleSelect('setSelects', res.status ? [res.status] : []) }
+                catch (e) { $status.val(res.status || '') }
+            }
+            if (res.tags !== undefined) {
+                originalFormData.tags = res.tags || ''
+                buildTagPicker($('#tags'), $('#tags-picker'), originalFormData.tags)
+            }
+        }
+
         $('#followup-list').on('input change', '.fu-beijing', function () {
             recomputeAll()
         })
@@ -825,38 +1020,60 @@
             }).get()
         }
 
-        // ===== 只读 / 编辑模式切换 =====
-        // 只读模式自动撑开 textarea 至内容高度，便于阅读
-        function autoSizeTextareas(enable) {
-            $('#t_customer textarea.form-control').each(function () {
-                if (enable) {
-                    // 隐藏 Tab 内的暂跳过，待 shown.bs.tab 时再撑开
-                    if (!$(this).is(':visible')) return
-                    this.style.height = 'auto'
-                    this.style.height = this.scrollHeight + 'px'
-                } else {
-                    this.style.height = ''
-                }
+        // 单条跟进 → /tasks/save 提交体（@RequestBody 走 Jackson，beijingTime 需匹配 @JsonFormat：yyyy-MM-dd HH:mm）
+        function buildItemTask($f) {
+            const beijing = $f.find('.fu-beijing').val() || ''
+            return {
+                id: $f.find('.fu-id').val() || null,
+                instanceId: $('#id').val() || null,
+                type: $f.find('.fu-type').val() || 'RECORD',
+                beijingTime: beijing ? beijing.replace('T', ' ') : null,
+                status: $f.find('.fu-status').val() || null,
+                tags: getPickerCsv($f.find('.fu-tags-picker')) || null,
+                communication: getMultiVal($f.find('.fu-communication')).join(',') || null,
+                description: $f.find('.fu-desc').val()
+            }
+        }
+
+        // ===== 只读 / 编辑模式切换（仅作用于基本信息；跟进条目由 .item-editing 逐条切换）=====
+        // 只读态自动撑开 textarea 至内容高度，便于阅读（隐藏时跳过，待 Tab 显示 / 退出编辑时再撑开）
+        function autoSizeTextarea(el) {
+            if (!$(el).is(':visible')) return
+            el.style.height = 'auto'
+            el.style.height = el.scrollHeight + 'px'
+        }
+
+        function autoSizeBasicTextareas(enable) {
+            $('#tab-basic textarea.form-control').each(function () {
+                if (enable) autoSizeTextarea(this)
+                else this.style.height = ''
             })
+        }
+
+        // 跟进条目描述：只读态撑开，编辑态恢复正常输入高度
+        function autoSizeItemDesc($item) {
+            const el = $item.find('.fu-desc')[0]
+            if (!el) return
+            if ($item.hasClass('item-editing')) el.style.height = ''
+            else autoSizeTextarea(el)
         }
 
         function setEditMode(edit) {
             $('#t_customer').toggleClass('view-mode', !edit).toggleClass('edit-mode', edit)
             $('.btn-edit').toggle(!edit)
             $('.btn-save').toggle(edit)
-            // 跟进记录区的操作按钮：仅编辑模式可见
-            $('#btn-add-plan, #btn-add-record').toggle(edit)
-            $('#followup-list .btn-del-followup').toggle(edit)
             // 联系人列表：添加按钮仅编辑模式可见，删除列由 view-mode CSS 隐藏
             $('#btn-add-contact').toggle(edit)
-            autoSizeTextareas(!edit)
+            autoSizeBasicTextareas(!edit)
         }
 
         $('.btn-edit').on('click', function () { setEditMode(true) })
 
-        // 切到跟进 Tab 时，若处于只读模式，补一次 textarea 撑开（之前因 Tab 隐藏无法测量）
+        // 切到跟进 Tab 时，补撑开此前因隐藏无法测量的只读条目描述
         $('a[href="#tab-followup"]').on('shown.bs.tab', function () {
-            if ($('#t_customer').hasClass('view-mode')) autoSizeTextareas(true)
+            $('#followup-list .followup-item:not(.item-editing)').each(function () {
+                autoSizeItemDesc($(this))
+            })
         })
 
         $('.btn-save').removeAttr("onclick").on('click', function () {
@@ -869,11 +1086,14 @@
                     t_customerFormDOM.save(() => {
                         toastr.success("保存成功")
                         setEditMode(false) // 保存成功后回到只读模式
+                        // 新建客户：跟进已随表单保存，条目恢复只读展示（页面稍后自动刷新）
+                        if (!STANDALONE) $('#followup-list .followup-item').removeClass('item-editing')
                     }, (formData) => {
                         // 客户标签以 CSV 提交
                         formData.tags = getPickerCsv($('#tags-picker'))
-                        formData.tasks = buildFollowUps()
                         formData.contacts = buildContacts()
+                        // 新建客户：跟进随表单一起提交；既有客户：跟进逐条独立保存，此处不提交（后端 tasks 为 null 时不做变更）
+                        if (!STANDALONE) formData.tasks = buildFollowUps()
                     })
                 } else {
                     toastr.error("请检查必填项（编号 / 客户 / 联系人）")

@@ -2,7 +2,9 @@ package com.rick.manager.module.customer.controller;
 
 import com.rick.db.service.SharpService;
 import com.rick.db.service.support.Params;
+import com.rick.manager.module.customer.dao.CustomerDAO;
 import com.rick.manager.module.customer.dao.CustomerTaskDAO;
+import com.rick.manager.module.customer.entity.Customer;
 import com.rick.manager.module.customer.entity.CustomerTask;
 import com.rick.meta.dict.entity.Dict;
 import com.rick.meta.dict.service.DictService;
@@ -34,11 +36,13 @@ public class TaskController {
 
     private final SharpService sharpService;
     private final CustomerTaskDAO taskDAO;
+    private final CustomerDAO customerDAO;
     private final DictService dictService;
 
-    public TaskController(SharpService sharpService, CustomerTaskDAO taskDAO, DictService dictService) {
+    public TaskController(SharpService sharpService, CustomerTaskDAO taskDAO, CustomerDAO customerDAO, DictService dictService) {
         this.sharpService = sharpService;
         this.taskDAO = taskDAO;
+        this.customerDAO = customerDAO;
         this.dictService = dictService;
     }
 
@@ -165,6 +169,59 @@ public class TaskController {
 //        task.setCompleted(true);
         taskDAO.update(task);
         return Collections.singletonMap("success", true);
+    }
+
+    /**
+     * 保存（新增/更新）单条跟进详情：客户详情页「跟进记录」Tab 逐条独立保存用。
+     * 保存后用该客户全部跟进重新同步客户的现阶段状态与标签，并随响应回传供前端回填。
+     */
+    @PostMapping("save")
+    @ResponseBody
+    public Map<String, Object> save(@RequestBody CustomerTask task) {
+        Map<String, Object> res = new HashMap<>();
+        if (task.getInstanceId() == null) {
+            res.put("success", false);
+            res.put("message", "缺少客户ID");
+            return res;
+        }
+        if (task.getDescription() == null || task.getDescription().trim().isEmpty()) {
+            res.put("success", false);
+            res.put("message", "描述不能为空");
+            return res;
+        }
+        if (task.getId() == null) {
+            taskDAO.insert(task);
+        } else {
+            taskDAO.update(task);
+        }
+        Customer customer = customerDAO.resyncFromTasks(task.getInstanceId());
+        res.put("success", true);
+        // id 用字符串回传，避免 Long 超出 JS 安全整数范围丢精度
+        res.put("id", String.valueOf(task.getId()));
+        if (customer != null) {
+            res.put("status", customer.getStatus());
+            res.put("tags", customer.getTags());
+        }
+        return res;
+    }
+
+    /** 逻辑删除单条跟进详情，并重新同步客户的现阶段状态与标签。 */
+    @PostMapping("{taskId}/delete")
+    @ResponseBody
+    public Map<String, Object> delete(@PathVariable Long taskId) {
+        Optional<CustomerTask> opt = taskDAO.selectById(taskId);
+        if (!opt.isPresent()) {
+            return Collections.singletonMap("success", false);
+        }
+        taskDAO.deleteLogicallyById(taskId);
+        Customer customer = customerDAO.resyncFromTasks(opt.get().getInstanceId());
+        Map<String, Object> res = new HashMap<>();
+        res.put("success", true);
+        if (customer != null) {
+            res.put("status", customer.getStatus());
+            res.put("tags", customer.getTags());
+        }
+        return res;
     }
 
     private Map<String, String> toLabelMap(String type) {
