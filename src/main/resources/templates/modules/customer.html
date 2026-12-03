@@ -151,8 +151,11 @@
         }
         #contacts-table td { vertical-align: middle; }
         #contacts-table .ct-col-op { width: 50px; text-align: center; }
-        /* 只读模式：隐藏操作列（「添加联系人」按钮由 setEditMode 切换） */
+        #contacts-table .ct-col-primary { width: 56px; text-align: center; }
+        #contacts-table .ct-primary { margin: 0; cursor: pointer; }
+        /* 只读模式：隐藏操作列（「添加联系人」按钮由 setEditMode 切换）；首选项 radio 仅展示不可点 */
         #t_customer.view-mode .ct-col-op { display: none; }
+        #t_customer.view-mode .ct-primary { pointer-events: none; }
 
         /* ===== 客户标签自定义选择器 ===== */
         .tag-picker { width: 100%; }
@@ -334,25 +337,25 @@
                                 <input class="form-control" type="text" id="postcode" name="postcode" th:value="${formBO.data.postcode}">
                             </div>
 
-                            <div class="form-group col-12 col-sm-4">
-                                <label class="col-form-label required" for="contactName">联&nbsp;系&nbsp;人</label>
-                                <input class="form-control" type="text" id="contactName" name="contactName" th:value="${formBO.data.contactName}" required>
-                            </div>
+<!--                            <div class="form-group col-12 col-sm-4">-->
+<!--                                <label class="col-form-label required" for="contactName">联&nbsp;系&nbsp;人</label>-->
+<!--                                <input class="form-control" type="text" id="contactName" name="contactName" th:value="${formBO.data.contactName}" required>-->
+<!--                            </div>-->
 
-                            <div class="form-group col-12 col-sm-4">
-                                <label class="col-form-label" for="contactTitle">职&nbsp;&nbsp;&nbsp;&nbsp;位</label>
-                                <input class="form-control" type="text" id="contactTitle" name="contactTitle" th:value="${formBO.data.contactTitle}">
-                            </div>
+<!--                            <div class="form-group col-12 col-sm-4">-->
+<!--                                <label class="col-form-label" for="contactTitle">职&nbsp;&nbsp;&nbsp;&nbsp;位</label>-->
+<!--                                <input class="form-control" type="text" id="contactTitle" name="contactTitle" th:value="${formBO.data.contactTitle}">-->
+<!--                            </div>-->
 
-                            <div class="form-group col-12 col-sm-4">
-                                <label class="col-form-label" for="contactPhone">电&nbsp;&nbsp;&nbsp;&nbsp;话/WhatsApp</label>
-                                <input class="form-control" type="text" id="contactPhone" name="contactPhone" th:value="${formBO.data.contactPhone}">
-                            </div>
+<!--                            <div class="form-group col-12 col-sm-4">-->
+<!--                                <label class="col-form-label" for="contactPhone">电&nbsp;&nbsp;&nbsp;&nbsp;话/WhatsApp</label>-->
+<!--                                <input class="form-control" type="text" id="contactPhone" name="contactPhone" th:value="${formBO.data.contactPhone}">-->
+<!--                            </div>-->
 
-                            <div class="form-group col-12 col-sm-4">
-                                <label class="col-form-label" for="contactMail">邮&nbsp;&nbsp;&nbsp;&nbsp;箱</label>
-                                <input class="form-control" type="email" id="contactMail" name="contactMail" th:value="${formBO.data.contactMail}">
-                            </div>
+<!--                            <div class="form-group col-12 col-sm-4">-->
+<!--                                <label class="col-form-label" for="contactMail">邮&nbsp;&nbsp;&nbsp;&nbsp;箱</label>-->
+<!--                                <input class="form-control" type="email" id="contactMail" name="contactMail" th:value="${formBO.data.contactMail}">-->
+<!--                            </div>-->
 
                             <div class="form-group col-12 col-sm-4">
                                 <label class="col-form-label" for="website">公司网站</label>
@@ -400,7 +403,7 @@
                             </div>
 
                             <div class="form-group col-12">
-                                <label class="col-form-label" for="contacts-table">联系人列表</label>
+                                <label class="col-form-label" for="contacts-table">联系人</label>
                                 <div>
                                     <table class="table table-bordered table-sm" id="contacts-table">
                                         <thead>
@@ -409,6 +412,7 @@
                                             <th>电话/WhatsApp</th>
                                             <th>邮箱</th>
                                             <th>职位</th>
+                                            <th class="ct-col-primary">首选项</th>
                                             <th class="ct-col-op">操作</th>
                                         </tr>
                                         </thead>
@@ -421,6 +425,7 @@
                                             <td><input type="text" class="form-control ct-phone" th:value="${ct.phone}"></td>
                                             <td><input type="email" class="form-control ct-mail" th:value="${ct.mail}"></td>
                                             <td><input type="text" class="form-control ct-title" th:value="${ct.title}"></td>
+                                            <td class="ct-col-primary"><input type="radio" class="ct-primary" th:checked="${ct.primary}"></td>
                                             <td class="ct-col-op">
                                                 <button type="button" class="btn btn-danger btn-sm btn-del-contact"><i class="fa fa-trash"></i></button>
                                             </td>
@@ -538,85 +543,86 @@
             </div>
         </div>
     </div>
+
+
+    <!-- 客户端新增行模板：用 display:none 的 div 承载，不会被浏览器渲染，也不在 form 内（不会被序列化）；sp:select 为服务端标签不能放入其中，行内下拉由 JS 构建 -->
+    <div id="tpl-followup" style="display:none">
+        <div class="followup-item">
+            <input type="hidden" class="fu-id">
+            <div class="followup-head">
+                <div class="followup-title"></div>
+                <div class="fu-ops">
+                    <button type="button" class="btn btn-warning btn-sm fu-edit"><i class="fa fa-edit"></i> 编辑</button>
+                    <button type="button" class="btn btn-danger btn-sm fu-del"><i class="fa fa-trash"></i> 删除</button>
+                    <button type="button" class="btn btn-primary btn-sm fu-save"><i class="fa fa-save"></i> 保存</button>
+                    <button type="button" class="btn btn-secondary btn-sm fu-cancel">取消</button>
+                </div>
+            </div>
+            <div class="followup-row">
+                <div class="form-group">
+                    <label>详情类型</label>
+                    <select class="form-control fu-type">
+                        <option value="PLAN">计划</option>
+                        <option value="RECORD">记录</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>北京时间</label>
+                    <input type="datetime-local" class="form-control fu-beijing">
+                </div>
+                <div class="form-group">
+                    <label>客户时间</label>
+                    <span class="followup-derived fu-customer-time">—</span>
+                </div>
+                <div class="form-group">
+                    <label>间隔</label>
+                    <span class="followup-derived fu-interval">—</span>
+                </div>
+                <div class="form-group">
+                    <label>现阶段状态</label>
+                    <select class="form-control fu-status"></select>
+                </div>
+            </div>
+            <div class="followup-row mt-1">
+                <div class="form-group flex-grow-1">
+                    <label>客户标签</label>
+                    <select class="form-control fu-tags" multiple></select>
+                </div>
+                <div class="form-group flex-grow-1">
+                    <label>沟通方式</label>
+                    <select class="form-control fu-communication" multiple></select>
+                </div>
+            </div>
+            <div class="followup-row mt-1">
+                <div class="form-group flex-grow-1">
+                    <label>描述</label>
+                    <textarea class="form-control fu-desc"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 客户端新增联系人行的模板：与 tpl-followup 同理置于 form 外，tr 需包在 table 中才不会被浏览器丢弃 -->
+    <div id="tpl-contact" style="display:none">
+        <table>
+            <tbody>
+            <tr>
+                <td><input type="hidden" class="ct-id"><input type="text" class="form-control ct-name"></td>
+                <td><input type="text" class="form-control ct-phone"></td>
+                <td><input type="email" class="form-control ct-mail"></td>
+                <td><input type="text" class="form-control ct-title"></td>
+                <td class="ct-col-primary"><input type="radio" class="ct-primary"></td>
+                <td class="ct-col-op"><button type="button" class="btn btn-danger btn-sm btn-del-contact"><i class="fa fa-trash"></i></button></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </th:block>
 
 <div style="position: fixed; left: 0; bottom: 0; width: 100%; padding: 15px; border-top: 1px solid #c8ced3; background-color: #FFFFFF; text-align: center">
     <button type="button" class="btn btn-warning btn-edit mr-2" th:style="${formBO.instanceId == null ? 'display:none;' : ''}"><i class="fa fa-edit"></i> 编辑</button>
     <button type="button" class="btn btn-primary btn-save mr-2" th:style="${formBO.instanceId != null ? 'display:none;' : ''}" th:onclick="t_customerFormDOM.save()"><i class="fa fa-save"></i> 保存</button>
 </div>
-
-<!-- 客户端新增行模板：用 display:none 的 div 承载，不会被浏览器渲染，也不在 form 内（不会被序列化）；sp:select 为服务端标签不能放入其中，行内下拉由 JS 构建 -->
-<div id="tpl-followup" style="display:none">
-    <div class="followup-item">
-        <input type="hidden" class="fu-id">
-        <div class="followup-head">
-            <div class="followup-title"></div>
-            <div class="fu-ops">
-                <button type="button" class="btn btn-warning btn-sm fu-edit"><i class="fa fa-edit"></i> 编辑</button>
-                <button type="button" class="btn btn-danger btn-sm fu-del"><i class="fa fa-trash"></i> 删除</button>
-                <button type="button" class="btn btn-primary btn-sm fu-save"><i class="fa fa-save"></i> 保存</button>
-                <button type="button" class="btn btn-secondary btn-sm fu-cancel">取消</button>
-            </div>
-        </div>
-        <div class="followup-row">
-            <div class="form-group">
-                <label>详情类型</label>
-                <select class="form-control fu-type">
-                    <option value="PLAN">计划</option>
-                    <option value="RECORD">记录</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>北京时间</label>
-                <input type="datetime-local" class="form-control fu-beijing">
-            </div>
-            <div class="form-group">
-                <label>客户时间</label>
-                <span class="followup-derived fu-customer-time">—</span>
-            </div>
-            <div class="form-group">
-                <label>间隔</label>
-                <span class="followup-derived fu-interval">—</span>
-            </div>
-            <div class="form-group">
-                <label>现阶段状态</label>
-                <select class="form-control fu-status"></select>
-            </div>
-        </div>
-        <div class="followup-row mt-1">
-            <div class="form-group flex-grow-1">
-                <label>客户标签</label>
-                <select class="form-control fu-tags" multiple></select>
-            </div>
-            <div class="form-group flex-grow-1">
-                <label>沟通方式</label>
-                <select class="form-control fu-communication" multiple></select>
-            </div>
-        </div>
-        <div class="followup-row mt-1">
-            <div class="form-group flex-grow-1">
-                <label>描述</label>
-                <textarea class="form-control fu-desc"></textarea>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- 客户端新增联系人行的模板：与 tpl-followup 同理置于 form 外，tr 需包在 table 中才不会被浏览器丢弃 -->
-<div id="tpl-contact" style="display:none">
-    <table>
-        <tbody>
-        <tr>
-            <td><input type="hidden" class="ct-id"><input type="text" class="form-control ct-name"></td>
-            <td><input type="text" class="form-control ct-phone"></td>
-            <td><input type="email" class="form-control ct-mail"></td>
-            <td><input type="text" class="form-control ct-title"></td>
-            <td class="ct-col-op"><button type="button" class="btn btn-danger btn-sm btn-del-contact"><i class="fa fa-trash"></i></button></td>
-        </tr>
-        </tbody>
-    </table>
-</div>
-
 <th:block th:replace="includes/base :: common_js(~{::script})">
     <script type="text/javascript" th:src="@{/plugins/jquery.form2json.js}"></script>
     <script type="text/javascript" th:src="@{/plugins/multiple-select/multiple-select.min.js}"></script>
@@ -696,10 +702,22 @@
         // ===== 联系人列表（可编辑表格）=====
         $('#btn-add-contact').on('click', function () {
             $('#contacts-tbody').append($('#tpl-contact tbody tr').clone())
+            ensureSinglePrimaryContact()
         })
         $('#contacts-tbody').on('click', '.btn-del-contact', function () {
             $(this).closest('tr').remove()
+            ensureSinglePrimaryContact()
         })
+        // 首选项 radio 无 name（不参与 form2json 序列化），互斥手动维护：勾选一条即取消其余
+        $('#contacts-tbody').on('change', '.ct-primary', function () {
+            $('#contacts-tbody .ct-primary').not(this).prop('checked', false)
+        })
+        // 只有一条联系人时，默认就是首选项
+        function ensureSinglePrimaryContact() {
+            const $rows = $('#contacts-tbody tr')
+            if ($rows.length === 1) $rows.find('.ct-primary').prop('checked', true)
+        }
+        ensureSinglePrimaryContact()
 
         // 收集联系人行 → formData.contacts（行内 input 无 name/id，form2json 不会序列化，需手动注入）
         function buildContacts() {
@@ -710,7 +728,8 @@
                     name: $tr.find('.ct-name').val() || null,
                     phone: $tr.find('.ct-phone').val() || null,
                     mail: $tr.find('.ct-mail').val() || null,
-                    title: $tr.find('.ct-title').val() || null
+                    title: $tr.find('.ct-title').val() || null,
+                    primary: $tr.find('.ct-primary').is(':checked')
                 }
             }).get()
         }
@@ -1082,6 +1101,12 @@
                     toastr.error("表单未初始化，请刷新页面后重试")
                     return
                 }
+                // 首选项校验：单行默认勾选为首选项；多行必须指定唯一一个
+                ensureSinglePrimaryContact()
+                if ($('#contacts-tbody tr').length > 1 && $('#contacts-tbody .ct-primary:checked').length !== 1) {
+                    toastr.error("请在联系人列表指定一个「首选项」")
+                    return
+                }
                 if (t_customerFormDOM.valid()) {
                     t_customerFormDOM.save(() => {
                         toastr.success("保存成功")
@@ -1096,7 +1121,7 @@
                         if (!STANDALONE) formData.tasks = buildFollowUps()
                     })
                 } else {
-                    toastr.error("请检查必填项（编号 / 客户 / 联系人）")
+                    toastr.error("请检查必填项（编号 / 客户）")
                 }
             } catch (e) {
                 console.error("保存处理异常", e)

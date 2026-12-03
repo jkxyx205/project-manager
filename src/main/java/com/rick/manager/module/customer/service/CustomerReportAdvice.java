@@ -45,6 +45,12 @@ public class CustomerReportAdvice implements ReportAdvice {
 
     private static final String SQL_COUNTRIES = "SELECT id, cname, timezone FROM t_country WHERE id IN (:ids)";
 
+    /** 指定客户的首选联系人（is_primary = 1，未删） */
+    private static final String SQL_PRIMARY_CONTACTS =
+            "SELECT instance_id, name, phone, mail, title " +
+            "FROM t_customer_contact " +
+            "WHERE is_deleted = 0 AND is_primary = 1 AND instance_id IN (:ids)";
+
     private final SharpService sharpService;
     private final DictService dictService;
     private final OperatorReportAdvice operatorReportAdvice;
@@ -81,6 +87,12 @@ public class CustomerReportAdvice implements ReportAdvice {
             }
         }
 
+        // 首选联系人：客户 id -> 联系人，用于覆盖报表中原 t_customer 的联系人字段
+        Map<Long, Contact> primaryContacts = new HashMap<>();
+        for (Contact ct : sharpService.query(SQL_PRIMARY_CONTACTS, Params.builder(1).pv("ids", customerIds).build(), Contact.class)) {
+            primaryContacts.putIfAbsent(ct.getInstanceId(), ct);
+        }
+
         Map<String, String> statusLabels = toLabelMap("STATUS");
         Map<String, String> commLabels = toLabelMap("COMMUNICATION");
 
@@ -88,6 +100,13 @@ public class CustomerReportAdvice implements ReportAdvice {
             // 所属阶段：STATUS 字典 label，缺失时回退原编码（与面板一致）
             Object status = row.get("status");
             row.put("status", status == null ? "—" : statusLabels.getOrDefault(String.valueOf(status), String.valueOf(status)));
+
+            // 联系人信息以首选联系人（is_primary = 1）为准；报表未配置该列时跳过
+            Contact contact = primaryContacts.get(toLong(row.get("id")));
+            overrideContact(row, "contactName", contact == null ? null : contact.getName());
+            overrideContact(row, "contactPhone", contact == null ? null : contact.getPhone());
+            overrideContact(row, "contactMail", contact == null ? null : contact.getMail());
+            overrideContact(row, "contactTitle", contact == null ? null : contact.getTitle());
 
             List<TaskRaw> cTasks = tasksByCustomer.getOrDefault(toLong(row.get("id")), Collections.emptyList());
 
@@ -180,6 +199,13 @@ public class CustomerReportAdvice implements ReportAdvice {
         }
     }
 
+    /** 报表行存在该联系人列时才覆盖，值为空以「—」占位 */
+    private static void overrideContact(Map<String, Object> row, String key, String value) {
+        if (row.containsKey(key)) {
+            row.put(key, value == null || value.trim().isEmpty() ? "—" : value);
+        }
+    }
+
     private static Long toLong(Object value) {
         if (value == null) {
             return null;
@@ -214,5 +240,15 @@ public class CustomerReportAdvice implements ReportAdvice {
         Long id;
         String cname;
         String timezone;
+    }
+
+    @Getter
+    @Setter
+    public static class Contact {
+        Long instanceId;
+        String name;
+        String phone;
+        String mail;
+        String title;
     }
 }

@@ -1,6 +1,7 @@
 package com.rick.manager.module.customer.entity;
 
 import com.rick.db.dto.BaseEntity;
+import com.rick.db.plugin.dao.annotation.Column;
 import com.rick.db.plugin.dao.annotation.Table;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -45,4 +46,11 @@ public class CustomerContact extends BaseEntity<Long> {
      * 职位
      */
     String title;
+
+    /**
+     * 首选项联系人
+     * <p>primary 是 MySQL 保留字，框架生成 SQL 不加反引号，物理列名用 is_primary</p>
+     */
+    @Column("is_primary")
+    Boolean primary;
 }

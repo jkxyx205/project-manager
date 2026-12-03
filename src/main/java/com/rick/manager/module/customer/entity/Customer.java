@@ -54,22 +54,22 @@ public class Customer extends BaseCodeEntity<Long> {
     /**
      * 联系人姓名
      */
-    String contactName;
+//    String contactName;
 
     /**
      * 联系人职位
      */
-    String contactTitle;
+//    String contactTitle;
 
     /**
      * 联系人电话/WhatApp
      */
-    String contactPhone;
+//    String contactPhone;
 
     /**
      * 联系人邮箱
      */
-    String contactMail;
+//    String contactMail;
 
     /**
      * 公司网站

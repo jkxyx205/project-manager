@@ -46,10 +46,12 @@ public class TaskController {
         this.dictService = dictService;
     }
 
-    /** 有跟进任务的客户（含国家、时区） */
+    /** 有跟进任务的客户（含国家、时区；联系人取首选联系人 is_primary = 1） */
     private static final String SQL_CUSTOMERS =
-            "SELECT c.id, c.code, c.name, c.contact_name, c.status, " +
-            "co.cname AS country_name, co.timezone AS country_timezone " +
+            "SELECT c.id, c.code, c.name, c.status, " +
+            "co.cname AS country_name, co.timezone AS country_timezone, " +
+            "(SELECT pc.name FROM t_customer_contact pc " +
+            "WHERE pc.instance_id = c.id AND pc.is_primary = 1 AND pc.is_deleted = 0 LIMIT 1) AS contact_name " +
             "FROM t_customer c " +
             "LEFT JOIN t_country co ON co.id = c.national_code " +
             "WHERE c.is_deleted = 0 " +

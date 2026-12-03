@@ -9,6 +9,7 @@ import com.rick.excel.core.model.ExcelCell;
 import com.rick.formflow.form.service.FormService;
 import com.rick.formflow.form.service.bo.FormBO;
 import com.rick.manager.module.customer.entity.Customer;
+import com.rick.manager.module.customer.entity.CustomerContact;
 import com.rick.manager.module.customer.service.CustomerService;
 import com.rick.manager.module.product.constant.PriceConstants;
 import com.rick.manager.module.product.entity.Product;
@@ -104,13 +105,17 @@ public class ExportPriceController {
             customerInfoStartIndex++;
         }
 
-        if (StringUtils.isNotBlank(customer.getContactName())) {
-            excelWriter.writeCell(new ExcelCell(1, customerInfoStartIndex, "Contact: " + customer.getContactName()), (ecell, cell) -> cell.getRichStringCellValue().applyFont(0, 9, boldFont));
+        // 联系人信息取首选联系人（primary = true）
+        CustomerContact primaryContact = customer.getContacts() == null ? null : customer.getContacts().stream()
+                .filter(ct -> Boolean.TRUE.equals(ct.getPrimary()))
+                .findFirst().orElse(null);
+        if (primaryContact != null && StringUtils.isNotBlank(primaryContact.getName())) {
+            excelWriter.writeCell(new ExcelCell(1, customerInfoStartIndex, "Contact: " + primaryContact.getName()), (ecell, cell) -> cell.getRichStringCellValue().applyFont(0, 9, boldFont));
             customerInfoStartIndex++;
         }
 
-        if (StringUtils.isNotBlank(customer.getContactPhone())) {
-            excelWriter.writeCell(new ExcelCell(1, customerInfoStartIndex, "Whats App: " + customer.getContactPhone()), (ecell, cell) -> cell.getRichStringCellValue().applyFont(0, 9, boldFont));
+        if (primaryContact != null && StringUtils.isNotBlank(primaryContact.getPhone())) {
+            excelWriter.writeCell(new ExcelCell(1, customerInfoStartIndex, "Whats App: " + primaryContact.getPhone()), (ecell, cell) -> cell.getRichStringCellValue().applyFont(0, 9, boldFont));
         }
 
         BigDecimal tax = product.getPriceType() == ExportParamDTO.PriceTypeEnum.RMB ? PriceConstants.rate : BigDecimal.ONE;
